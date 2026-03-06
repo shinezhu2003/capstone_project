@@ -1,116 +1,118 @@
-// 引入 React 和核心 Hook (useState 用于存储状态)
-// Import React and useState hook for state management
 import React, { useState } from 'react';
-// 引入 Recharts 图表库组件
-// Import Recharts library components
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
 function App() {
-  // 定义状态：搜索框输入的股票代码 (symbol) 和从后端获取的数据 (stockData)
-  // Define state: input symbol and fetched stock data
   const [symbol, setSymbol] = useState('');
   const [stockData, setStockData] = useState(null);
+  const [loading, setLoading] = useState(false); // 新增：加载动画状态
 
-  // 点击搜索按钮触发的函数
-  // Function triggered on search button click
   const handleSearch = async () => {
-    if (!symbol) return; // 如果没输入内容就直接退出 / Exit if input is empty
-    
+    if (!symbol) return;
+    setLoading(true); // 开始加载
     try {
-      // 从我们自己写的 Node.js 后端获取数据！
-      // Fetch data from our local Node.js backend endpoint!
       const response = await fetch(`http://localhost:5000/api/stock/${symbol}`);
       const data = await response.json();
-      
-      // 把获取到的数据存入状态中，页面会自动更新
-      // Save data to state, triggering a UI re-render
       setStockData(data);
     } catch (error) {
-      console.error("Error fetching data / 获取数据失败:", error);
+      console.error("Error fetching data:", error);
+    } finally {
+      setLoading(false); // 结束加载
     }
   };
 
   return (
-    // 主界面背景与布局
-    // Main background and layout
-    <div className="min-h-screen bg-gray-50 p-10 flex flex-col items-center font-sans">
-      <h1 className="text-4xl font-extrabold text-blue-600 mb-8">SmartFinance AI 📈</h1>
+    <div className="min-h-screen bg-gray-100 p-8 flex flex-col items-center font-sans">
+      <h1 className="text-4xl font-extrabold text-blue-700 mb-2">SmartFinance AI Dashboard</h1>
+      <p className="text-gray-500 mb-8">Professional Risk Analysis & Market Insights</p>
 
-      {/* 搜索框区域 */}
-      {/* Search Bar Area */}
-      <div className="flex gap-4 mb-8">
+      {/* 搜索栏 */}
+      <div className="flex gap-4 mb-8 w-full max-w-2xl">
         <input
           type="text"
           value={symbol}
           onChange={(e) => setSymbol(e.target.value)}
-          placeholder="Enter stock (e.g., AAPL) / 输入代码"
-          className="px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Search global stocks (e.g., NVDA, AAPL, TSLA)..."
+          className="flex-1 px-5 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg uppercase"
         />
         <button
           onClick={handleSearch}
-          className="bg-blue-600 text-white font-bold px-6 py-2 rounded-lg shadow-md hover:bg-blue-700 transition"
+          disabled={loading}
+          className="bg-blue-600 text-white font-bold px-8 py-3 rounded-xl shadow-md hover:bg-blue-700 transition disabled:bg-blue-300"
         >
-          Analyze / 分析
+          {loading ? 'Analyzing...' : 'Analyze'}
         </button>
       </div>
 
-      {/* 结果展示卡片：只有当 stockData 有数据时才显示 */}
-      {/* Results Card: Rendered conditionally only when stockData exists */}
-      {stockData && (
-        <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md transform transition-all duration-500 hover:scale-105">
-          {/* 股票代码与价格 */}
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-3xl font-bold text-gray-800">{stockData.symbol}</h2>
-            <span className="text-2xl font-semibold text-green-600">${stockData.currentPrice}</span>
+      {/* 错误提示框 */}
+      {stockData && stockData.error && (
+        <div className="bg-red-100 text-red-700 p-4 rounded-lg font-bold">
+          {stockData.error}
+        </div>
+      )}
+
+      {/* 核心数据展示面板 */}
+      {stockData && !stockData.error && (
+        <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-4xl">
+          
+          {/* 头部：公司名称与价格 */}
+          <div className="flex justify-between items-end border-b pb-4 mb-6">
+            <div>
+              <h2 className="text-4xl font-bold text-gray-800">{stockData.symbol}</h2>
+              <h3 className="text-xl text-gray-500 mt-1">{stockData.name}</h3>
+            </div>
+            <div className="text-right">
+              <span className="text-4xl font-extrabold text-green-600">${stockData.currentPrice}</span>
+              <p className="text-sm text-gray-400 font-bold mt-1 tracking-wider uppercase">Risk: {stockData.riskLevel}</p>
+            </div>
+          </div>
+
+          {/* 数据网格 (Grid)：展示丰富指标 */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 text-center">
+              <p className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">Beta (Volatility)</p>
+              <p className="text-2xl font-bold text-gray-800">{stockData.beta}</p>
+            </div>
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 text-center">
+              <p className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">P/E Ratio</p>
+              <p className="text-2xl font-bold text-gray-800">{stockData.peRatio}</p>
+            </div>
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 text-center">
+              <p className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">52-Wk High</p>
+              <p className="text-2xl font-bold text-gray-800">${stockData.high52}</p>
+            </div>
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 text-center">
+              <p className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">52-Wk Low</p>
+              <p className="text-2xl font-bold text-gray-800">${stockData.low52}</p>
+            </div>
           </div>
           
-          {/* 风险指标区域：红色警告框 */}
-          {/* Risk Metrics Area: Red warning box */}
-          <div className="my-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-md">
-            <p className="font-bold text-red-700 text-lg mb-1">
-              Risk Level: {stockData.riskLevel}
-            </p>
-            <p className="text-sm text-gray-600">
-              Beta: <span className="font-bold">{stockData.beta}</span> | 
-              Volatility: <span className="font-bold">{stockData.volatility}</span>
-            </p>
-          </div>
-          
-          {/* AI 解释区域 */}
-          {/* AI Explanation Area */}
-          <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
-            <p className="text-blue-800 italic text-sm leading-relaxed">
-              <span className="font-bold not-italic">🤖 AI Insight:</span><br/>
+          {/* 动态 AI 分析报告区块 */}
+          <div className="bg-blue-50 p-6 rounded-xl border-l-4 border-blue-500 mb-8">
+            <h4 className="font-bold text-blue-800 mb-2 flex items-center">
+              <span className="text-xl mr-2">🤖</span> AI Risk Assessment
+            </h4>
+            {/* 保留文本中的换行符 */}
+            <p className="text-blue-900 leading-relaxed whitespace-pre-line">
               {stockData.aiMessage}
             </p>
           </div>
-          {/* 新增：可视化走势图表区域 */}
-          {/* New: Visual trend chart area */}
-          {stockData.history && (
-            <div className="mt-6 h-64 w-full bg-white rounded-lg border border-gray-100 p-2">
-              <h3 className="text-gray-500 text-sm font-bold mb-2 text-center">
-                6-Month Price Trend / 六个月价格走势
-              </h3>
-              {/* ResponsiveContainer 让图表自动适应卡片宽度 */}
-              {/* ResponsiveContainer makes the chart adapt to card width automatically */}
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={stockData.history}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
-                  <YAxis domain={['dataMin - 10', 'dataMax + 10']} stroke="#9ca3af" fontSize={12} />
-                  {/* Tooltip 是鼠标悬停时显示具体数字的黑色小提示框 */}
-                  <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#e5e7eb' }} />
-                  <Line 
-                    type="monotone" 
-                    dataKey="price" 
-                    stroke="#3b82f6" 
-                    strokeWidth={3} 
-                    dot={{ r: 4, fill: '#3b82f6' }} 
-                    activeDot={{ r: 6 }} 
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+
+          {/* 走势图表 */}
+          <div className="h-64 w-full">
+            <h3 className="text-gray-400 text-sm font-bold uppercase tracking-wider mb-4 text-center">
+              Simulated 6-Month Trend
+            </h3>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={stockData.history}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
+                <YAxis domain={['dataMin - 5', 'dataMax + 5']} stroke="#9ca3af" fontSize={12} />
+                <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#e5e7eb' }} />
+                <Line type="monotone" dataKey="price" stroke="#2563eb" strokeWidth={3} dot={{ r: 4, fill: '#2563eb' }} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
         </div>
       )}
     </div>
