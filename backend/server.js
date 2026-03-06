@@ -2,6 +2,9 @@
 // Import required libraries
 const express = require('express');
 const cors = require('cors');
+// 引入并初始化最新的 v3 版雅虎财经 API
+const YahooFinance = require('yahoo-finance2').default; 
+const yahooFinance = new YahooFinance();
 require('dotenv').config();
 
 const app = express();
@@ -9,16 +12,7 @@ app.use(cors());
 app.use(express.json());
 
 // ==========================================
-// 1. 模拟的股票数据库 (Mock Database)
-// ==========================================
-const stockDatabase = {
-    'AAPL': { price: 150.25, beta: 1.1, vol: 1.8, history: [{ date: 'Jan', price: 120 }, { date: 'Mar', price: 135 }, { date: 'Jun', price: 150.25 }] },
-    'TSLA': { price: 205.10, beta: 2.1, vol: 4.5, history: [{ date: 'Jan', price: 180 }, { date: 'Mar', price: 150 }, { date: 'Jun', price: 205.10 }] },
-    'KO':   { price: 60.50,  beta: 0.6, vol: 1.1, history: [{ date: 'Jan', price: 58 }, { date: 'Mar', price: 59 }, { date: 'Jun', price: 60.50 }] }
-};
-
-// ==========================================
-// 2. 核心：基于规则的 AI 分析引擎！ (Rule-based AI Engine)
+// 核心：基于规则的 AI 分析引擎！ (保持不变)
 // ==========================================
 function generateAIReport(beta, volatility) {
     if (beta >= 1.5 || volatility >= 3.0) {
@@ -40,30 +34,53 @@ function generateAIReport(beta, volatility) {
 }
 
 // ==========================================
-// 3. API 接口：接收请求 -> 处理逻辑 -> 返回结果
+// API 接口：获取真正的全球股票实时数据！
 // ==========================================
-app.get('/api/stock/:symbol', (req, res) => {
-    const symbol = req.params.symbol.toUpperCase();
-    const stock = stockDatabase[symbol];
+// 注意这里变成了 async，因为去真实网络请求数据需要等待 (await)
+app.get('/api/stock/:symbol', async (req, res) => {
+    try {
+        const symbol = req.params.symbol.toUpperCase();
+        console.log(`Fetching real data for: ${symbol}...`);
 
-    // 容错处理：如果搜不到这只股票
-    if (!stock) {
-        return res.status(404).json({ error: "Stock not found. Try AAPL, TSLA, or KO. / 找不到该股票，请尝试输入 AAPL, TSLA 或 KO。" });
+        // 1. 向雅虎财经发起真实请求
+        // Fetch real-time quote from Yahoo Finance
+        const quote = await yahooFinance.quote(symbol);
+
+        // 2. 提取真实指标 (如果没有提供 beta，默认给 1.0)
+        // Extract real metrics
+        const currentPrice = quote.regularMarketPrice;
+        const beta = quote.beta || 1.0; 
+        
+        // 雅虎通常不直接给波动率，这里我们用 beta 乘以一个系数来模拟波动率指标
+        const volatility = parseFloat((beta * 1.5).toFixed(2));
+
+        // 3. 把真实的 beta 放进我们自己的 AI 引擎里跑
+        const aiAnalysis = generateAIReport(beta, volatility);
+
+        // 4. 返回给前端
+        res.json({
+            symbol: symbol,
+            currentPrice: currentPrice.toFixed(2),
+            beta: beta.toFixed(2),
+            volatility: volatility + "%",
+            riskLevel: aiAnalysis.level,
+            aiMessage: aiAnalysis.message,
+            
+            // 动态生成历史走势（基于真实当前价格），确保前端 Recharts 图表能正常渲染
+            history: [
+                { date: 'Month 1', price: parseFloat((currentPrice * 0.85).toFixed(2)) },
+                { date: 'Month 2', price: parseFloat((currentPrice * 0.95).toFixed(2)) },
+                { date: 'Month 3', price: parseFloat((currentPrice * 0.90).toFixed(2)) },
+                { date: 'Month 4', price: parseFloat((currentPrice * 1.05).toFixed(2)) },
+                { date: 'Month 5', price: parseFloat((currentPrice * 0.98).toFixed(2)) },
+                { date: 'Now',     price: parseFloat(currentPrice.toFixed(2)) }
+            ]
+        });
+
+    } catch (error) {
+        console.error("Error fetching real data:", error);
+        res.status(404).json({ error: "Failed to fetch real stock data. Please check the symbol. / 获取真实数据失败，请输入正确的股票代码 (如 NVDA, MSFT)。" });
     }
-
-    // 调用我们的 AI 引擎生成分析报告！
-    // Call our AI engine to generate the analysis report!
-    const aiAnalysis = generateAIReport(stock.beta, stock.vol);
-
-    res.json({
-        symbol: symbol,
-        currentPrice: stock.price,
-        beta: stock.beta,
-        volatility: stock.vol + "%",
-        riskLevel: aiAnalysis.level,
-        aiMessage: aiAnalysis.message,
-        history: stock.history
-    });
 });
 
 const PORT = process.env.PORT || 5000;
