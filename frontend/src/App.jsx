@@ -1,7 +1,9 @@
 // 引入 React 和核心 Hook (useState 用于存储状态)
 // Import React and useState hook for state management
 import React, { useState } from 'react';
-
+// 引入 Recharts 图表库组件
+// Import Recharts library components
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 function App() {
   // 定义状态：搜索框输入的股票代码 (symbol) 和从后端获取的数据 (stockData)
   // Define state: input symbol and fetched stock data
@@ -81,6 +83,34 @@ function App() {
               {stockData.aiMessage}
             </p>
           </div>
+          {/* 新增：可视化走势图表区域 */}
+          {/* New: Visual trend chart area */}
+          {stockData.history && (
+            <div className="mt-6 h-64 w-full bg-white rounded-lg border border-gray-100 p-2">
+              <h3 className="text-gray-500 text-sm font-bold mb-2 text-center">
+                6-Month Price Trend / 六个月价格走势
+              </h3>
+              {/* ResponsiveContainer 让图表自动适应卡片宽度 */}
+              {/* ResponsiveContainer makes the chart adapt to card width automatically */}
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={stockData.history}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
+                  <YAxis domain={['dataMin - 10', 'dataMax + 10']} stroke="#9ca3af" fontSize={12} />
+                  {/* Tooltip 是鼠标悬停时显示具体数字的黑色小提示框 */}
+                  <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#e5e7eb' }} />
+                  <Line 
+                    type="monotone" 
+                    dataKey="price" 
+                    stroke="#3b82f6" 
+                    strokeWidth={3} 
+                    dot={{ r: 4, fill: '#3b82f6' }} 
+                    activeDot={{ r: 6 }} 
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       )}
     </div>
