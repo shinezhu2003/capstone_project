@@ -18,6 +18,13 @@ Welcome to the SmartFinance AI Capstone Project repository! This application is 
 
 🤖 AI Insights: Automatically translates intimidating metrics like Beta and P/E ratio into human-readable warnings and noteworthy trends.
 
+🧠 Algorithm Details: Predictive Logic
+The application implements a Linear Regression algorithm in the backend to provide users with data-driven foresight.
+
+Methodology: The system analyzes the last 10-30 historical data points within the selected timeframe to project the next 5 intervals.
+
+Visualization: To ensure clarity and maintain institutional-grade standards, historical data is rendered as a solid line, while the AI forecast is plotted as a dashed line.
+
 🛠️ Tech Stack
 This project uses a modern JavaScript Full-Stack architecture:
 
@@ -57,6 +64,12 @@ npm install
 npm install jspdf html2canvas
 npm run dev
 # The React app will run on http://localhost:5173
+
+🔧 Troubleshooting
+Backend Port Conflict (macOS): If you cannot start the server on Port 5000, we have defaulted the app to Port 5001 to avoid conflicts with macOS AirPlay services。
+
+Missing Dependencies: If the PDF export button fails or charts do not render correctly, ensure you have run npm install jspdf html2canvas in the frontend folder.
+
 👥 Team Members
 Project Manager: Yifan Wu
 
